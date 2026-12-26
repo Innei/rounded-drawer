@@ -6,6 +6,8 @@
   --background: #f2f2f7; --surface: #fff; --text: #1c1c1e; --secondary: #636366; --button: #e5e5ea;
   --separator: #e5e5ea; --yes: #248a3d; --no: #d70015; --scrim-opacity: .32;
   --system-blue: #0088ff;
+  --demo-page-padding: 24px;
+  --demo-section-gap: 40px;
   --rounded-drawer-background: var(--background);
   --rounded-drawer-surface: var(--surface);
   --rounded-drawer-text: var(--text);
@@ -21,18 +23,40 @@
 }
 * { box-sizing: border-box; }
 body { margin: 0; position: relative; min-height: 100dvh; background: var(--background); overflow: hidden; overscroll-behavior: none; }
-main { display: flex; flex-direction: column; align-items: center; max-width: 540px; height: 100dvh; max-height: 100dvh; overflow-y: auto; margin: auto; padding: 24px 20px; text-align: center; }
-header { width: 100%; margin-bottom: 24px; }
+/* Keep user scrolling inside the demo and a stable origin for the Safari portal. */
+#root { height: 100dvh; overflow-y: auto; overscroll-behavior: none contain; scrollbar-gutter: stable both-edges; }
+:root.demo-under-status-bar {
+  overflow-y: hidden;
+  overflow-anchor: none;
+}
+:root.demo-under-status-bar body {
+  top: var(--demo-page-top);
+  min-height: calc(2 * var(--rd-half-screen) + var(--demo-page-top));
+  overflow: visible;
+}
+:root.drawer-under-toolbar #root {
+  --demo-page-bottom: max(0px, var(--rd-screen-bottom) - var(--rd-visible-bottom) + env(safe-area-inset-bottom, 0px));
+  position: absolute;
+  inset: calc(-1 * var(--demo-page-top, 0px)) 0 auto;
+  height: calc(var(--demo-page-top, 0px) + var(--rd-screen-bottom));
+  scroll-padding-block: var(--demo-page-top, 0px) var(--demo-page-bottom);
+}
+/* The fixed tint would make Safari paint a solid strip over the scrolling page. */
+:root.drawer-under-toolbar .rd-status-bar-tint:not([data-open]) { display: none; }
+body:has(.rd-drawer[data-open]) > #root { overflow-y: hidden; }
+main { display: flex; flex-direction: column; align-items: center; max-width: 540px; min-height: 100%; margin: auto; padding-inline: 20px; padding-block: calc(var(--demo-section-gap) + var(--demo-page-top, 0px)) calc(var(--demo-page-padding) + var(--demo-page-bottom, 0px)); text-align: center; }
+header { width: 100%; margin-bottom: var(--demo-section-gap); }
 header h1 { font-size: 30px; letter-spacing: -.04em; margin: 0 0 6px; }
 p { margin: 0; color: var(--secondary); line-height: 1.45; }
-.settings { width: 100%; margin-top: auto; padding-top: 24px; display: flex; justify-content: center; flex-wrap: wrap; gap: 16px; text-align: left; }
+.settings { width: 100%; margin-top: auto; padding-top: var(--demo-section-gap); display: flex; justify-content: center; flex-wrap: wrap; gap: 16px; text-align: left; }
 .preference { display: flex; align-items: center; gap: 12px; }
 .tabs-list { display: flex; gap: 2px; padding: 3px; background: var(--button); border-radius: 999px; }
 .tab { display: grid; place-items: center; min-width: 42px; min-height: 34px; font-size: 13px; padding: 7px 10px; border: 0; border-radius: 999px; color: var(--text); background: transparent; cursor: pointer; font-weight: 500; }
 .tab[data-active] { background: var(--surface); box-shadow: 0 1px 3px #0002; }
 main button:focus { outline: none; }
 .keyboard-focus main button:focus-visible { outline: 2px solid #007aff; outline-offset: 3px; }
-.diagnostics { --card-padding: 14px; width: 100%; text-align: left; margin-bottom: 24px; }
+.diagnostics { --card-padding: 14px; width: 100%; text-align: left; margin-bottom: var(--demo-page-padding); }
+.diagnostics:last-of-type { margin-bottom: var(--demo-section-gap); }
 .diagnostics h2 { font-size: 13px; font-weight: 600; color: var(--secondary); margin: 0 var(--card-padding) 8px; }
 dl { margin: 0; background: var(--surface); border-radius: 16px; padding: 0 var(--card-padding, 14px); }
 dl > div { display: flex; gap: 12px; justify-content: space-between; align-items: baseline; padding: 12px 0; }
@@ -43,24 +67,21 @@ dd { min-width: 0; margin: 0; text-align: right; font-size: 14px; overflow-wrap:
 .support-hint { margin: 8px var(--card-padding) 0; font-size: 13px; }
 .feedback-link { color: var(--secondary); text-decoration: underline; text-underline-offset: 2px; -webkit-tap-highlight-color: transparent; }
 .footer-links { flex-basis: 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 16px; font-size: 13px; }
-
-:root[data-duo-mode="cover-landscape"] header h1 { font-size: 26px; }
-:root[data-duo-mode="cover-landscape"] header p { font-size: 14px; }
-:root[data-duo-mode="cover-landscape"] dl > div { padding-block: 5px; }
-
+:root[data-duo-mode="cover-full-width"] #root {
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
 /* Safari fills the Split View side rail from the body background color.
    Keep the page background on the demo container so the scrim darkens it once. */
-:root.drawer-under-toolbar[data-duo-mode="inner-window"] #root {
+:root.drawer-under-toolbar[data-duo-mode="split-view"] #root {
   background-color: var(--background);
 }
-:root.drawer-under-toolbar[data-duo-mode="inner-window"] body {
+:root.drawer-under-toolbar[data-duo-mode="split-view"] body {
   transition: background-color 280ms ease-out;
 }
-:root.drawer-under-toolbar[data-duo-mode="inner-window"]:has(.rd-status-bar-tint[data-open]) body {
+:root.drawer-under-toolbar[data-duo-mode="split-view"]:has(.rd-status-bar-tint[data-open]) body {
   background-color: color-mix(in srgb, black calc(var(--scrim-opacity) * 100%), var(--background));
 }
-
-@media (max-height: 620px) { main { padding-block: 12px; } .settings { padding-top: 12px; gap: 12px; } header { margin-bottom: 12px; } .diagnostics { margin-bottom: 12px; } dl > div { padding-block: 8px; } }
 
 /* The demo chooses its own header and buttons using the public slots. */
 .rd-open-button { border: 0; border-radius: 24px; min-height: 44px; padding: 10px 24px; background: var(--surface); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }

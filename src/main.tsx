@@ -1,7 +1,7 @@
 import { useLayoutEffect, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { detectEnvironment, subscribeEnvironment } from 'iphone-geometry';
-import { RoundedDrawerProvider, canRenderUnderToolbar } from 'rounded-drawer';
+import { RoundedDrawerProvider, canRenderUnderToolbar, getDrawerBottomCornerSizes } from 'rounded-drawer';
 import 'rounded-drawer/style.css';
 import { PreferenceTabs, usePreference, useTheme, type Theme } from './components/preferences.tsx';
 import { messages, type Language } from './locales.ts';
@@ -22,6 +22,10 @@ function App() {
   const top = new URLSearchParams(location.search).get('top');
   const override = top?.trim() ? Number(top) : NaN;
   const [env, setEnv] = useState(() => detectEnvironment(override));
+  const isDuo = env.device.models.some(model => model.startsWith('iPhone Duo'));
+  // Only treat a Mac UA as desktop mode after geometry has confirmed an iPhone.
+  const desktopSite = env.device.isIPhone && env.isSafari && !env.isPWA
+    ? navigator.userAgent.includes('Macintosh') : null;
   useTheme(theme);
   const t = messages[lang];
   useEffect(() => {
@@ -36,12 +40,41 @@ function App() {
     document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
   }, [lang]);
   useEffect(() => subscribeEnvironment(setEnv, override), [override]);
+  const model = isDuo ? 'iPhone Duo' : env.device.models.join(' / ') || (env.device.isIPhone ? t.unknownPhone : t.unsupported);
   const boolean = (value: boolean) => <span className={value ? 'yes' : 'no'}>{value ? t.yes : t.no}</span>;
   const repositoryUrl = 'https://github.com/Skywt2003/rounded-drawer';
   const feedbackUrl = `${repositoryUrl}/issues/new`;
   const underToolbar = canRenderUnderToolbar(env);
+  const noBottomToolbar = env.isPWA || (env.duoMode !== null && env.mode !== 'bottom');
+  const corners = env.profile && getDrawerBottomCornerSizes(env.profile, { environment: env, screenAligned: underToolbar });
+  const cornerSize = (size: number) => `${Number(size.toFixed(3))}px`;
+  const cornerText = !corners ? t['not-applicable'] : corners.left === corners.right
+    ? cornerSize(corners.left) : [corners.left, corners.right].map(cornerSize).join(', ');
+  const pageTop = underToolbar && !env.isPWA && !env.duoMode ? Math.max(0, env.topInset ?? 0) : 0;
+  useLayoutEffect(() => {
+    if (!pageTop) return;
+    const root = document.documentElement;
+    // A nonzero document scroll offset lets Safari reveal content in the top inset.
+    // Offset the body by the same amount so the drawer portal keeps its screen position.
+    root.style.setProperty('--demo-page-top', `${pageTop}px`);
+    root.classList.add('demo-under-status-bar');
+    const alignDocument = () => {
+      if (Math.abs(window.scrollY - pageTop) > 0.5) {
+        window.scrollTo({ left: window.scrollX, top: pageTop, behavior: 'instant' });
+      }
+    };
+    alignDocument();
+    window.addEventListener('scroll', alignDocument, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', alignDocument);
+      root.classList.remove('demo-under-status-bar');
+      root.style.removeProperty('--demo-page-top');
+      window.scrollTo({ left: window.scrollX, top: 0, behavior: 'instant' });
+    };
+  }, [pageTop]);
   const supportHint = underToolbar ? null
     : !env.device.isIPhone ? t.iPhoneRequired
+    : env.isPWA ? t.standaloneHint
     : env.isSafari && !env.ios26OrAbove ? t.ios26Required
     : env.device.models.length === 0 ? <>{t.unknownModelPrefix}<a className="feedback-link" href={feedbackUrl}>{t.unknownModelFeedback}</a>{t.unknownModelSuffix}</>
     : env.isSafari ? t.layoutFallback : t.safariRequired;
@@ -50,15 +83,25 @@ function App() {
     <section className="diagnostics" aria-label={t.diagnostics}>
       <h2>{t.diagnostics}</h2>
       <dl>
-        <div><dt>{t.model}</dt><dd>{env.device.models.length ? env.device.models.join(' / ') : env.device.isIPhone ? t.unknownPhone : t.unsupported}</dd></div>
+        <div><dt>{t.model}</dt><dd>{model}</dd></div>
+        <div><dt>{t.iosVersion}</dt><dd>{!env.device.isIPhone ? t['not-applicable'] : Number.isFinite(env.iosMajorVersion) ? env.iosMajorVersion : t.unknown}</dd></div>
+        <div><dt>{t.pwa}</dt><dd>{boolean(env.isPWA)}</dd></div>
         <div><dt>{t.safari}</dt><dd>{boolean(env.isSafari)}</dd></div>
-        <div><dt>{t.ios26}</dt><dd>{boolean(env.ios26OrAbove)}</dd></div>
-        <div><dt>{t.mode}</dt><dd>{env.duoMode ? t[env.duoMode] + (env.mode !== 'unknown' ? ' · ' + t[env.mode] : '') : t[env.mode]}</dd></div>
-        <div><dt>{t.enabled}</dt><dd>{boolean(underToolbar)}</dd></div>
+        <div><dt>{t.fontSize}</dt><dd>{env.systemFontSizeLevel === null ? t.unknown : t.fontLevel(env.systemFontSizeLevel)}</dd></div>
+        <div><dt>{t.mode}</dt><dd>{t[env.mode]}</dd></div>
+        <div><dt>{t.desktop}</dt><dd>{desktopSite === null ? t['not-applicable'] : boolean(desktopSite)}</dd></div>
+        <div><dt>{t.duo}</dt><dd>{env.duoMode ? t[env.duoMode] : isDuo ? t.unknown : t.notDuo}</dd></div>
+      </dl>
+    </section>
+    <section className="diagnostics" aria-label={t.results}>
+      <h2>{t.results}</h2>
+      <dl>
+        <div><dt>{t.enabled}</dt><dd>{noBottomToolbar ? t.unnecessary : boolean(underToolbar)}</dd></div>
+        <div><dt>{t.bottomCorners}</dt><dd>{cornerText}</dd></div>
       </dl>
       {supportHint && <p className="support-hint">{supportHint}</p>}
     </section>
-    <DemoDrawer t={t} isIPhone={env.device.isIPhone} description={supportHint ?? (env.duoMode === 'inner-window' ? t.splitDetail : t.physicalDetail)}/>
+    <DemoDrawer t={t} isIPhone={env.device.isIPhone} description={supportHint ?? (env.duoMode === 'split-view' ? t.splitDetail : t.physicalDetail)}/>
     <footer className="settings">
       <div className="footer-links">
         <a className="feedback-link" href={feedbackUrl}>{t.sendFeedback}</a>
