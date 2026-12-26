@@ -68,6 +68,10 @@ Screen alignment supports recognized Safari layouts and portrait Home Screen web
 
 ## Changelog
 
+### 0.2.1
+
+- Keep drawers aligned when Safari’s expanded sidebar is resized on the iPhone Duo inner display in landscape.
+
 ### 0.2.0
 
 - Align drawers with screen corners in portrait Home Screen web apps.

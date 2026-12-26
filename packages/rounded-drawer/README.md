@@ -72,6 +72,10 @@ On the iPhone Duo cover, screen alignment applies only in portrait. Landscape Sa
 
 ## Changelog
 
+### 0.2.1
+
+- Keep the drawer aligned as the expanded Safari sidebar changes width on the iPhone Duo inner display in landscape.
+
 ### 0.2.0
 
 - Align portrait Home Screen drawers with the screen, including the full-width Duo cover.

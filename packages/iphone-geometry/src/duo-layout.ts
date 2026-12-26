@@ -65,9 +65,11 @@ export function inferDuoLayout(screen: ScreenMetrics, metrics: SafariViewportMet
   if (signature(669, 867, 902)) return result('inner-portrait', 669, 951, 'single', topBarOrigin(951));
   if (signature(951, 537, 620)) return result('inner-landscape', 951, 669, 'separate', topBarOrigin(669));
   if (signature(867, 585, 620)) return result('inner-landscape', 951, 669, 'vertical', topBarOrigin(669));
-  // Only a docked landscape sidebar resizes the page. Portrait overlays
-  // leave the ordinary Vertical signature unchanged.
-  if (signature(631, 585, 620)) return result('inner-landscape', 951, 669, 'vertical-expanded', topBarOrigin(669));
+  // On the iOS 27.3 simulator the docked sidebar resizes from 220 to 400px.
+  // Use the inner panel width even when screen still reports the cover.
+  const sidebarWidth = 951 - viewportWidth;
+  if (sidebarWidth >= 220 && sidebarWidth <= 400 && near(smallViewportHeight, 585) && near(largeViewportHeight, 620))
+    return result('inner-landscape', 951, 669, 'vertical-expanded', topBarOrigin(669));
   if (signature(951, 585, 620)) return result('inner-landscape', 951, 669, 'single', topBarOrigin(669));
 
   // Split View follows the outer display preference, with its own window bounds.

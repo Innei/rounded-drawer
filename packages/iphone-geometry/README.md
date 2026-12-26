@@ -58,7 +58,7 @@ On iPhone Duo, read `duoMode` (screen state) together with `mode` (visible Safar
 
 A full-width Duo Home Screen app has no Safari rail. The iOS 27.3 simulator reported 466 × 678 in portrait and 678 × 466 in landscape with `viewport-fit=cover`. Use `landscape` for orientation. Supply `orientation` from `screen.orientation.type` to select the correct landscape corners.
 
-On the iOS 27.3 simulator, Split View follows the outer display preference. With multiple tabs on the full inner display, Separate adds a 48px tab strip and Vertical reserves 84px on the left. In landscape, expanding the sidebar to 320px reduces the viewport width to 631px and returns `vertical-expanded`. An overlay that leaves the viewport unchanged still reports `vertical`. With one tab both settings give the same full-width layout without a tab strip. This returns `single` and reveals neither the saved preference nor the total number of tabs across groups or windows. Unrecognized Duo Safari viewport signatures return `mode: 'unknown'` and `duoMode: null`.
+On the iOS 27.3 simulator, Split View follows the outer display preference. With multiple tabs on the full inner display, Separate adds a 48px tab strip and Vertical reserves 84px on the left. In landscape, the docked sidebar ranges from 220px to 400px (default 320px). With a viewport width of 551–731px and small/large viewport heights of 585/620px, the layout returns `vertical-expanded`. As Safari resizes the page, `duoToolbarRail` follows `951 - innerWidth`. An overlay that leaves the viewport unchanged still reports `vertical`. With one tab both settings give the same full-width layout without a tab strip. This returns `single` and reveals neither the saved preference nor the total number of tabs across groups or windows. Unrecognized Duo Safari viewport signatures return `mode: 'unknown'` and `duoMode: null`.
 
 For `inferEnvironment`, supply `dynamicTypeBodySize` in CSS pixels from the computed `font-size` of an element with `font: -apple-system-body`. Safari on the iPhone 18 Pro simulator (iOS 27.2) reported 14, 15, 16, 17, 19, 21, 23, 28, 33, 40, 47 and 53px in slider order. Only exact matches count. This reports the effective size in the current app, which can differ from the global setting due to per-app overrides.
 
@@ -71,6 +71,10 @@ Additional exports: `isSafari`, `getMobileSafariMajorVersion`, `inferSafariToolb
 Model inference covers iPhones from the original generation through iPhone 18 Pro, Pro Max, Air, and Duo. Measured Safari geometry is available for the [supported devices](https://github.com/Skywt2003/rounded-drawer#supported-iphones).
 
 ## Changelog
+
+### 0.2.1
+
+- Detect `vertical-expanded` across sidebar widths of 220–400px on the iPhone Duo inner display in landscape.
 
 ### 0.2.0
 

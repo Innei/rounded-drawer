@@ -331,12 +331,35 @@ test('Duo Safari 27.3 separates the visible tab layout from panel geometry', () 
     assert.equal(collapsed.mode, layout);
     assert.equal(collapsed.topInset, state === 'split-view' ? (layout === 'top' ? 62 : 0) : 49);
     assert.equal(canRenderUnderToolbar(inferEnvironment(stale, {...sample, visualViewportHeight: 350})), false);
-    for (const changes of [{scale: 1.2}, {viewportWidth: width - 5}, {largeViewportHeight: large + 5},
+    const invalidWidth = layout === 'vertical-expanded' ? 550 : width - 5;
+    for (const changes of [{scale: 1.2}, {viewportWidth: invalidWidth}, {largeViewportHeight: large + 5},
       {smallViewportHeight: small + 5}, {standalone: true}, {browserMode: false}]) {
       const fallback = inferEnvironment(stale, {...sample, ...changes});
       assert.equal(fallback.duoMode, null);
       assert.equal(fallback.mode, 'standalone' in changes ? 'not-applicable' : 'unknown');
       assert.equal(canRenderUnderToolbar(fallback), false);
+    }
+  }
+});
+
+test('Duo landscape tracks the docked sidebar across its measured resize range', () => {
+  const sample = {userAgent: safari.replace('26.5', '27.3'), scale: 1,
+    smallViewportHeight: 585, largeViewportHeight: 620, visualViewportHeight: 585};
+  for (const screen of [{width: 951, height: 669, dpr: 3}, {width: 466, height: 678, dpr: 3}]) {
+    for (let rail = 220; rail <= 400; rail++) {
+      const viewportWidth = 951 - rail;
+      const env = inferEnvironment(screen, {...sample, viewportWidth, portrait: viewportWidth < 585});
+      assert.equal(env.duoMode, 'inner-landscape');
+      assert.equal(env.mode, 'vertical-expanded');
+      assert.equal(env.duoToolbarRail, rail);
+      assert.equal(env.landscape, true);
+      assert.equal(env.topInset, 84);
+      assert.equal(canRenderUnderToolbar(env), true);
+    }
+    for (const viewportWidth of [550, 732]) {
+      const env = inferEnvironment(screen, {...sample, viewportWidth, portrait: false});
+      assert.equal(env.duoMode, null);
+      assert.equal(canRenderUnderToolbar(env), false);
     }
   }
 });
