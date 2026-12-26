@@ -66,6 +66,34 @@ Customize the surface with `--rounded-drawer-surface`, text with `--rounded-draw
 
 Safari on iOS 26 or later, including iPhone 11–17 families, iPhone 18 Pro and Pro Max (shared display profile), Air, SE (2nd and 3rd generation), and Duo (Split View rendering is imperfect).
 
+Portrait Home Screen web apps with a recognized iPhone Safari viewport use the same `underToolbar` option. The sheet follows the screen corners and the footer respects the bottom safe area. Use `viewport-fit=cover` for edge-to-edge rendering.
+
+On the iPhone Duo cover, screen alignment applies only in portrait. Landscape Safari and Home Screen apps use the standard viewport drawer with 43px corners. Inner display landscape and Split View keep their existing alignment. On the full-width standalone cover, drawer content and controls use the usual margins without additional safe-area padding. The camera cutout can overlap the footer in landscape.
+
+## Changelog
+
+### 0.2.0
+
+- Align portrait Home Screen drawers with the screen, including the full-width Duo cover.
+- Keep drawers clear of Duo vertical tabs and expanded sidebars.
+- Use the standard viewport drawer on the Duo cover in landscape.
+- Export `getDrawerBottomCornerSizes` for custom layouts and diagnostics.
+
+### 0.1.2
+
+- Support Safari’s Request Desktop Website mode on recognized iPhones.
+- Enable native haptic controls in that mode.
+
+### 0.1.1
+
+- Match the 8px hinge corner on the iPhone Duo cover.
+- Account for the hinge position when the cover rotates.
+
+### 0.1.0
+
+- Introduce composable React drawers with swipe gestures and spring transitions.
+- Match iPhone screen corners and position actions above Safari’s toolbar.
+
 ## License
 
 [MIT](LICENSE)

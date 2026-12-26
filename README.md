@@ -58,13 +58,37 @@ For under-toolbar rendering, set `viewport-fit=cover` in the viewport meta tag, 
 
 ## Supported iPhones
 
-Under-toolbar rendering requires Safari on iOS 26 or later and a recognized layout.
+Screen alignment supports recognized Safari layouts and portrait Home Screen web apps on iOS 26 or later.
 
 - iPhone 11–17 families, including 16e and 17e
 - iPhone 18 Pro and Pro Max
 - iPhone Air
 - iPhone SE (2nd and 3rd generation)
 - iPhone Duo (Split View rendering is imperfect)
+
+## Changelog
+
+### 0.2.0
+
+- Align drawers with screen corners in portrait Home Screen web apps.
+- Keep drawers clear of vertical tabs and expanded sidebars on iPhone Duo.
+- Read Duo screen state from `duoMode` and Safari layout from `mode`. Replace `inner-window` with `split-view`.
+- Expose Dynamic Type levels and drawer corner sizes.
+
+### 0.1.2
+
+- Detect supported iPhones when Safari requests a desktop site.
+- Enable native haptic controls in desktop-site mode.
+
+### 0.1.1
+
+- `iphone-geometry` now measures the address bar in Safari’s Bottom layout.
+- `rounded-drawer` uses an 8px curve at the iPhone Duo hinge.
+
+### 0.1.0
+
+- Introduce iPhone screen profiles and Safari layout detection.
+- Add composable React drawers with screen-aligned corners and spring gestures.
 
 ## Releases
 
