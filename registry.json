@@ -8,7 +8,7 @@
       "type": "registry:ui",
       "title": "Rounded Drawer",
       "description": "A screen-aligned drawer for React and iPhone Safari.",
-      "dependencies": ["iphone-geometry@^0.1.0", "@base-ui/react@1.6.0", "motion@14.0.0"],
+      "dependencies": ["iphone-geometry@^0.2.0", "@base-ui/react@1.6.0", "motion@14.0.0"],
       "files": [
         { "path": "packages/rounded-drawer/src/index.ts", "type": "registry:ui", "target": "@ui/rounded-drawer/index.ts" },
         { "path": "packages/rounded-drawer/src/rounded-drawer.tsx", "type": "registry:ui", "target": "@ui/rounded-drawer/rounded-drawer.tsx" },
