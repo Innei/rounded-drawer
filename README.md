@@ -90,14 +90,6 @@ Screen alignment supports recognized Safari layouts and portrait Home Screen web
 - Introduce iPhone screen profiles and Safari layout detection.
 - Add composable React drawers with screen-aligned corners and spring gestures.
 
-## Releases
-
-Pushes to `main` run the tests, build both packages and the demo, and save the build outputs in GitHub Actions. The workflow deploys the demo to `drawer.skywt.net` and verifies that the domain serves the new build.
-
-When both package versions match npm's `latest`, the workflow publishes unique prerelease versions under the `canary` tag. Install the preview with `npm install rounded-drawer@canary`. To publish a stable release, bump each package you intend to release in its `package.json` and push to `main`. Bump both when changing the drawer and the geometry it depends on.
-
-For CI setup, register `Skywt2003/rounded-drawer` and `release.yml` as a trusted publisher on both npm packages, with `npm publish` allowed and the environment field empty. Set the repository Actions secret `CLOUDFLARE_API_TOKEN` to a deployment token with Workers Scripts Write on the SkyWT account and Zone Read and Workers Routes Write on the `skywt.net` zone.
-
 ## License
 
 [MIT](LICENSE)
