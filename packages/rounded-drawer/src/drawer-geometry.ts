@@ -79,7 +79,7 @@ type DrawerPathOptions = {
   environment?: Pick<IPhoneEnvironment, 'landscape' | 'duoMode' | 'duoMirroredCover'> | null;
 };
 
-export function drawerPath(width: number, height: number, profile: ScreenCornerProfile, {
+function bottomCorners(profile: ScreenCornerProfile, {
   inset = 8, screenAligned = true, environment,
 }: DrawerPathOptions = {}) {
   let left: CornerShape | CircularCorner = screenAligned ? insetScreenCorner(profile.left, inset) : top;
@@ -89,9 +89,23 @@ export function drawerPath(width: number, height: number, profile: ScreenCornerP
     // Use the larger corner on both sides rather than guessing.
     left = right = left.extent >= right.extent ? left : right;
   }
-  if (screenAligned && environment?.duoMode === 'cover-portrait') left = duoHingeCorner;
+  if (screenAligned && !environment?.landscape &&
+      (environment?.duoMode === 'cover-portrait' || environment?.duoMode === 'cover-full-width')) {
+    left = duoHingeCorner;
+  }
   if (screenAligned && environment?.duoMirroredCover) left = right = duoHingeCorner;
+  return { left, right };
+}
+
+/** Unscaled horizontal and vertical extent of each bottom corner in CSS pixels. */
+export function getDrawerBottomCornerSizes(profile: ScreenCornerProfile, options?: DrawerPathOptions) {
+  const { left, right } = bottomCorners(profile, options);
+  return { left: left.extent, right: right.extent };
+}
+
+export function drawerPath(width: number, height: number, profile: ScreenCornerProfile, options?: DrawerPathOptions) {
   if (!(width > 0 && height > 0)) return '';
+  const { left, right } = bottomCorners(profile, options);
   const scale = Math.min(1, width/(top.extent*2), width/(left.extent+right.extent),
     height/(top.extent+Math.max(left.extent,right.extent)));
   const num = (x: number) => Number(x.toFixed(3));

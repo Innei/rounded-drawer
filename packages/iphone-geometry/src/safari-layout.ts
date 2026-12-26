@@ -1,18 +1,22 @@
+import { inferDuoLayout, type DuoSafariLayout } from './duo-layout.ts';
 import type { InferredIPhone } from './iphone-corners.ts';
 
 type SafariLayout = 'compact' | 'bottom' | 'top';
-export type SafariToolbarMode = SafariLayout | 'unknown';
+export type SafariToolbarMode = SafariLayout | DuoSafariLayout;
 
 export interface SafariViewportMetrics {
   userAgent: string;
   maxTouchPoints?: number;
+  dynamicTypeBodySize?: number;
   portrait: boolean;
   orientation?: OrientationType;
   smallViewportHeight?: number;
   largeViewportHeight?: number;
   viewportWidth?: number;
+  viewportHeight?: number;
   scale?: number;
   standalone?: boolean;
+  browserMode?: boolean;
   visualViewportHeight?: number;
   visualViewportOffsetTop?: number;
 }
@@ -90,13 +94,19 @@ export function getSafariToolbarSideInset(device: InferredIPhone, mode: SafariLa
   return tallBottomToolbar.has(key) ? 30 : 24;
 }
 
-/** Infer the three measured portrait Safari layouts using both viewport bounds.
+/** Infer ordinary portrait and Duo Safari layouts using both viewport bounds.
  * Unknown remains the fallback outside the measured geometry signatures.
  */
 export function inferSafariToolbarMode(device: InferredIPhone, metrics: SafariViewportMetrics): SafariToolbarMode {
   const { smallViewportHeight = NaN, largeViewportHeight = NaN, viewportWidth = NaN, scale, standalone } = metrics;
+  if (device.isIPhone && device.models.some(model => model.startsWith('iPhone Duo'))) {
+    const mobile = getMobileSafariMajorVersion(metrics.userAgent);
+    const version = Number.isNaN(mobile) ? getDesktopModeSafariMajorVersion(metrics) : mobile;
+    const layout = version >= 27 ? inferDuoLayout(device, metrics) : null;
+    return layout && layout.mode !== 'not-applicable' ? layout.mode : 'unknown';
+  }
   const topInset = getSafariTopInset(device, metrics);
-  if (topInset === null || standalone || scale !== 1 ||
+  if (topInset === null || standalone || metrics.browserMode === false || scale !== 1 ||
       !Number.isFinite(viewportWidth) || Math.abs(viewportWidth - device.width) > 1 ||
       !Number.isFinite(smallViewportHeight) || !Number.isFinite(largeViewportHeight) ||
       smallViewportHeight <= 0) return 'unknown';

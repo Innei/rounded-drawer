@@ -5,12 +5,12 @@ import { Drawer } from '@base-ui/react/drawer';
 import { subscribeEnvironment, type IPhoneEnvironment } from 'iphone-geometry';
 import { canRenderUnderToolbar } from './screen-alignment.js';
 
-type DrawerEnvironment = IPhoneEnvironment & { underToolbar: boolean };
+type DrawerEnvironment = IPhoneEnvironment & { underToolbar: boolean; coverRail: 'right' | null };
 const EnvironmentContext = createContext<DrawerEnvironment | null>(null);
 
 export interface RoundedDrawerProviderProps {
   children: ReactNode;
-  /** Enable screen-aligned rendering on supported Safari layouts. */
+  /** Enable screen-aligned rendering on supported Safari and Home Screen web app layouts. */
   underToolbar?: boolean;
   /** Supply an externally observed environment, for example in a diagnostics page. */
   environment?: IPhoneEnvironment;
@@ -25,7 +25,13 @@ export function RoundedDrawerProvider({ children, underToolbar = true, environme
   }, [environment]);
 
   const detected = environment ?? observed;
-  const env = detected && { ...detected, underToolbar: underToolbar && canRenderUnderToolbar(detected) };
+  // Only the outer display extends the sheet beneath Safari's side controls.
+  // Vertical tabs on the inner display stay outside the drawer viewport.
+  const env: DrawerEnvironment | null = detected && {
+    ...detected,
+    underToolbar: underToolbar && canRenderUnderToolbar(detected),
+    coverRail: detected.duoMode === 'cover-portrait' && detected.duoToolbarRail > 0 ? 'right' : null,
+  };
 
   useLayoutEffect(() => {
     const root = document.documentElement;
@@ -35,8 +41,8 @@ export function RoundedDrawerProvider({ children, underToolbar = true, environme
       root.classList.remove('drawer-under-toolbar');
       root.removeAttribute('data-safari-toolbar-mode');
       root.removeAttribute('data-duo-mode');
-      root.removeAttribute('data-duo-left-rail');
-      for (const name of ['screen-bottom', 'screen-width', 'left-rail', 'right-rail', 'visible-bottom', 'half-screen', 'toolbar-side-inset', 'compact-expanded-bottom']) {
+      root.removeAttribute('data-duo-rail');
+      for (const name of ['screen-bottom', 'screen-width', 'right-rail', 'visible-bottom', 'half-screen', 'toolbar-side-inset', 'compact-expanded-bottom']) {
         root.style.removeProperty('--rd-' + name);
       }
     };
@@ -49,11 +55,11 @@ export function RoundedDrawerProvider({ children, underToolbar = true, environme
     root.dataset.safariToolbarMode = env?.mode ?? 'unknown';
     if (env?.duoMode) root.dataset.duoMode = env.duoMode;
     else root.removeAttribute('data-duo-mode');
-    root.toggleAttribute('data-duo-left-rail', aligned && !!env?.duoMirroredCover);
+    if (aligned && env?.coverRail) root.dataset.duoRail = env.coverRail;
+    else root.removeAttribute('data-duo-rail');
     root.style.setProperty('--rd-screen-bottom', aligned && env?.topInset != null ? (env.screenHeight - env.topInset) + 'px' : '100dvh');
     root.style.setProperty('--rd-screen-width', aligned && env ? env.screenWidth + 'px' : '100%');
-    root.style.setProperty('--rd-left-rail', (aligned && env?.duoMirroredCover ? env.duoToolbarRail : 0) + 'px');
-    root.style.setProperty('--rd-right-rail', (aligned && env && !env.duoMirroredCover ? env.duoToolbarRail : 0) + 'px');
+    root.style.setProperty('--rd-right-rail', (aligned && env?.coverRail === 'right' ? env.duoToolbarRail : 0) + 'px');
     root.style.setProperty('--rd-visible-bottom', aligned && env?.visibleBottom != null ? env.visibleBottom + 'px' : '100dvh');
     root.style.setProperty('--rd-half-screen', aligned && env ? env.screenHeight / 2 + 'px' : '50dvh');
     if (aligned && env?.compactExpandedBottom != null) root.style.setProperty('--rd-compact-expanded-bottom', env.compactExpandedBottom + 'px');
@@ -61,23 +67,6 @@ export function RoundedDrawerProvider({ children, underToolbar = true, environme
     if (aligned && env?.toolbarSideInset != null) root.style.setProperty('--rd-toolbar-side-inset', env.toolbarSideInset + 'px');
     else root.style.removeProperty('--rd-toolbar-side-inset');
   }, [env]);
-
-  useLayoutEffect(() => {
-    if (!env?.underToolbar || !env.duoMirroredCover) return;
-    // The mirrored cover rail needs the document origin to remain at x = 0.
-    const alignOrigin = () => {
-      if (Math.abs(window.scrollX) > 0.5) {
-        window.scrollTo({left: 0, top: window.scrollY, behavior: 'instant'});
-      }
-    };
-    alignOrigin();
-    window.addEventListener('scroll', alignOrigin, { passive: true });
-    window.visualViewport?.addEventListener('scroll', alignOrigin);
-    return () => {
-      window.removeEventListener('scroll', alignOrigin);
-      window.visualViewport?.removeEventListener('scroll', alignOrigin);
-    };
-  }, [env?.underToolbar, env?.duoMirroredCover]);
 
   return <EnvironmentContext.Provider value={env}><Drawer.Provider>{children}</Drawer.Provider></EnvironmentContext.Provider>;
 }

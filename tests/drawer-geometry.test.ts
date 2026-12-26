@@ -1,9 +1,10 @@
+import { canRenderUnderToolbar } from '../packages/rounded-drawer/src/screen-alignment.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { inferIPhone } from '../packages/iphone-geometry/src/iphone-corners.ts';
 import { screenCornerProfiles } from '../packages/iphone-geometry/src/screen-corner-profiles.ts';
 import { getScreenCornerProfile, getSafariTopInset, inferEnvironment, inferSafariToolbarMode } from '../packages/iphone-geometry/src/index.ts';
-import { insetScreenCorner, drawerPath } from '../packages/rounded-drawer/src/drawer-geometry.ts';
+import { insetScreenCorner, drawerPath, getDrawerBottomCornerSizes } from '../packages/rounded-drawer/src/drawer-geometry.ts';
 const detect = (width: number,height: number,dpr=3,ua='iPhone') => inferIPhone({width,height,dpr,userAgent:ua});
 const near = (a: number,b: number) => assert.ok(Math.abs(a-b)<1e-6,`${a} vs ${b}`);
 
@@ -96,6 +97,10 @@ test('Duo cover uses 8px circular arcs at the drawer’s hinge-side bottom corne
   const railRight = inferEnvironment(screen, { ...landscape, orientation: 'landscape-secondary' });
   assert.ok(portrait.profile && railLeft.profile && railRight.profile);
 
+  assert.deepEqual(getDrawerBottomCornerSizes(portrait.profile, { environment: portrait }), { left: 8, right: 61.066 });
+  assert.deepEqual(getDrawerBottomCornerSizes(railLeft.profile, { environment: railLeft }), { left: 8, right: 8 });
+  assert.deepEqual(getDrawerBottomCornerSizes(portrait.profile, { screenAligned: false }), { left: 43, right: 43 });
+
   const portraitPath = drawerPath(450, 300, portrait.profile, { environment: portrait });
   assert.match(portraitPath, /L8 300 A8 8 0 0 1 0 292 L0 43/);
   assert.equal(portraitPath.match(/A/g)?.length, 1);
@@ -138,4 +143,22 @@ test('ordinary viewport drawer uses a device-independent four-corner contour', (
   const fallback = { screenAligned: false };
   assert.equal(drawerPath(386, 357, pro, fallback), drawerPath(386, 357, square, fallback));
   assert.notEqual(drawerPath(386, 357, pro, fallback), drawerPath(386, 357, pro));
+});
+
+test('full-width Duo cover aligns only in portrait', () => {
+  for (const [orientation, width, height, left, right] of [
+    ['portrait-primary', 466, 678, 8, 61.066],
+    ['landscape-primary', 678, 466, 43, 43],
+    ['landscape-secondary', 678, 466, 43, 43],
+  ] as const) {
+    const env = inferEnvironment({width: 466, height: 678, dpr: 3}, {
+      userAgent: safari.replace('26.5', '27.3'), portrait: width < height, orientation,
+      standalone: true, scale: 1, viewportWidth: width, viewportHeight: height,
+      smallViewportHeight: height, largeViewportHeight: height, visualViewportHeight: height,
+    });
+    assert.ok(env.profile);
+    assert.deepEqual(getDrawerBottomCornerSizes(env.profile, {environment: env, screenAligned: canRenderUnderToolbar(env)}), {left, right});
+    assert.deepEqual(getDrawerBottomCornerSizes(env.profile, {environment: env, screenAligned: false}),
+      {left: 43, right: 43});
+  }
 });

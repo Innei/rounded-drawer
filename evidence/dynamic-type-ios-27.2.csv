@@ -1,0 +1,13 @@
+level,simctl_content_size,body_px,headline_px,footnote_px,caption1_px,title1_px
+1,extra-small,14,14,12,11,25
+2,small,15,15,12,11,26
+3,medium,16,16,12,11,27
+4,large,17,17,13,12,28
+5,extra-large,19,19,15,14,30
+6,extra-extra-large,21,21,17,16,32
+7,extra-extra-extra-large,23,23,19,18,34
+8,accessibility-medium,28,28,23,22,38
+9,accessibility-large,33,33,27,26,43
+10,accessibility-extra-large,40,40,33,32,48
+11,accessibility-extra-extra-large,47,47,38,37,53
+12,accessibility-extra-extra-extra-large,53,53,44,43,58

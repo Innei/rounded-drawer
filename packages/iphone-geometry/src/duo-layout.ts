@@ -1,14 +1,16 @@
 import type { SafariViewportMetrics } from './safari-layout.ts';
 import type { ScreenMetrics } from './iphone-corners.ts';
 
-export type DuoMode = 'cover-portrait' | 'cover-landscape' | 'inner-portrait' | 'inner-landscape' | 'inner-window';
+export type DuoMode = 'cover-full-width' | 'cover-portrait' | 'cover-landscape' | 'inner-portrait' | 'inner-landscape' | 'split-view';
+
+export type DuoSafariLayout = 'bottom' | 'top' | 'separate' | 'vertical' | 'vertical-expanded' | 'single' | 'unknown';
 
 export function inferDuoLayout(screen: ScreenMetrics, metrics: SafariViewportMetrics) {
   const { viewportWidth = NaN, smallViewportHeight = NaN, largeViewportHeight = NaN } = metrics;
   const near = (value: number, expected: number) => Math.abs(value - expected) <= 2;
   const signature = (width: number, small: number, large: number) =>
     near(viewportWidth, width) && near(smallViewportHeight, small) && near(largeViewportHeight, large);
-  if (screen.dpr !== 3 || metrics.standalone || metrics.scale !== 1) return null;
+  if (screen.dpr !== 3 || metrics.scale !== 1) return null;
   const short = Math.min(screen.width, screen.height);
   const long = Math.max(screen.width, screen.height);
   const cover = short === 466 && long === 678;
@@ -19,8 +21,21 @@ export function inferDuoLayout(screen: ScreenMetrics, metrics: SafariViewportMet
   // The complete viewport signature identifies which panel the page occupies.
   const result = (
     duoMode: DuoMode, width: number, height: number,
-    mode: 'bottom' | 'top' | 'unknown', top: number | null,
+    mode: DuoSafariLayout | 'not-applicable', top: number | null,
   ) => ({ duoMode, width, height, mode, top });
+
+  // The standalone cover spans the panel. Its status area is a CSS safe
+  // area inside the viewport, even when display-mode: browser also matches.
+  if (metrics.standalone) {
+    if (signature(466, 678, 678) && metrics.viewportHeight === 678)
+      return result('cover-full-width', 466, 678, 'not-applicable', 0);
+    if (signature(678, 466, 466) && metrics.viewportHeight === 466) {
+      const landscape = metrics.orientation === 'landscape-primary' || metrics.orientation === 'landscape-secondary';
+      return result('cover-full-width', 678, 466, 'not-applicable', landscape ? 0 : null);
+    }
+    return null;
+  }
+  if (metrics.browserMode === false) return null;
 
   // Top Safari moves the visual viewport down from the screen origin. On
   // the measured Duo layouts it still reaches the physical bottom edge.
@@ -42,15 +57,26 @@ export function inferDuoLayout(screen: ScreenMetrics, metrics: SafariViewportMet
     return result('cover-landscape', 678, 466, coverTop ? 'top' : 'bottom', top);
   }
 
-  if (signature(669, 819, 902) || signature(669, 867, 902))
-    return result('inner-portrait', 669, 951, 'top', topBarOrigin(951));
-  if (signature(951, 537, 620) || signature(951, 585, 620))
-    return result('inner-landscape', 951, 669, 'top', topBarOrigin(669));
+  // Separate adds a 48px tab strip. Vertical reserves 84px on the left.
+  // Single describes the full-width layout shared by both one-tab settings.
+  // It cannot establish how many tabs exist in other groups or windows.
+  if (signature(669, 819, 902)) return result('inner-portrait', 669, 951, 'separate', topBarOrigin(951));
+  if (signature(585, 867, 902)) return result('inner-portrait', 669, 951, 'vertical', topBarOrigin(951));
+  if (signature(669, 867, 902)) return result('inner-portrait', 669, 951, 'single', topBarOrigin(951));
+  if (signature(951, 537, 620)) return result('inner-landscape', 951, 669, 'separate', topBarOrigin(669));
+  if (signature(867, 585, 620)) return result('inner-landscape', 951, 669, 'vertical', topBarOrigin(669));
+  // Only a docked landscape sidebar resizes the page. Portrait overlays
+  // leave the ordinary Vertical signature unchanged.
+  if (signature(631, 585, 620)) return result('inner-landscape', 951, 669, 'vertical-expanded', topBarOrigin(669));
+  if (signature(951, 585, 620)) return result('inner-landscape', 951, 669, 'single', topBarOrigin(669));
+
+  // Split View follows the outer display preference, with its own window bounds.
+  if (signature(385, 581, 669)) return result('split-view', 951, 669, 'top', topBarOrigin(669));
   if (signature(385, 571, 609)) {
     const visible = metrics.visualViewportHeight ?? NaN;
     const atDocumentOrigin = near(metrics.visualViewportOffsetTop ?? 0, 0);
     const knownBottom = visible >= smallViewportHeight - 2 && visible <= largeViewportHeight + 2;
-    return result('inner-window', 951, 669, 'unknown', atDocumentOrigin && knownBottom ? 0 : null);
+    return result('split-view', 951, 669, 'bottom', atDocumentOrigin && knownBottom ? 0 : null);
   }
   return null;
 }

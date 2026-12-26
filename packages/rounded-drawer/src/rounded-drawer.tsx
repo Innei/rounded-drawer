@@ -169,7 +169,7 @@ export function RoundedDrawerClose({
   const root = useRoot();
   const env = useDrawerEnvironment();
   const native = useNativeHaptics(haptics);
-  const rail = sideRail && root.screenAligned && !!env && env.duoToolbarRail > 0 && !env.duoMirroredCover;
+  const rail = sideRail && root.screenAligned && env?.coverRail === 'right';
   const [button, register] = useElementRef(ref);
   useEffect(() => {
     if (!root.open || !rail) return;
