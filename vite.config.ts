@@ -10,6 +10,6 @@ export default defineConfig({
   server: { allowedHosts: ['drawer-test.dev.skywt'] },
   preview: { allowedHosts: ['drawer-test.dev.skywt'] },
   build: { rollupOptions: { input: Object.fromEntries(
-    ['index', 'toolbar-probe'].map(name => [name, resolve(import.meta.dirname, name + '.html')])
+    ['index', 'toolbar-probe', 'scroll'].map(name => [name, resolve(import.meta.dirname, name + '.html')])
   ) } },
 });
