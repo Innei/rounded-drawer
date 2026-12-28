@@ -66,7 +66,7 @@ function DemoDrawer({ label }: { label: string }) {
 const paragraph = 'Most sites scroll the document itself: blogs, landing pages, shops. Moving that scroll into a viewport-height container changes scroll restoration, anchor links, find in page, pull-to-refresh and the way Safari collapses its toolbar. This page keeps the native scroll and opens the same drawer from anywhere in it.';
 
 function Section({ index, label }: { index: number; label: string }) {
-  return <section>
+  return <section id={label.toLowerCase()}>
     <h2>{label}</h2>
     <p>{paragraph}</p>
     <Swatch index={index}/>
